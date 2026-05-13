@@ -1,0 +1,70 @@
+CHAT PROJECT — RUN STEPS (macOS / Linux)
+
+Prereqs
+- gcc / clang + make
+- python3 + pip
+- xxd (usually installed with Xcode Command Line Tools / vim)
+
+1) Go to the project folder
+cd "/Users/karthaveerya/Documents/WVSU/SPRING TERM/CS 540 Network/chat_project"
+
+2) (Recommended) Create a Python virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+3) Install Python dependencies (required for the embedded HF model code)
+pip install -r requirements.txt
+
+4) Build the single binary + dist/ output
+chmod +x ./build.sh
+
+IMPORTANT (macOS): build using the SAME Python you will run with (so torch imports match the embedded interpreter).
+
+If you use a venv like ~/torch-env:
+source ~/torch-env/bin/activate
+python -m pip install -r requirements.txt
+./build.sh
+
+Or explicitly:
+PYTHON="$HOME/torch-env/bin/python3" ./build.sh
+
+If ./build.sh fails because torch isn't installed for the selected Python, install it:
+python -m pip install -r requirements.txt
+
+Advanced (not recommended): skip the torch preflight check during packaging:
+./build.sh --no-torch-check
+
+This produces:
+- dist/chat_app
+- dist/requirements.txt
+- dist/README.md
+
+5) Run the SERVER (host machine)
+./dist/chat_app server 8000
+
+If you see: bind: Address already in use
+- something is already listening on that port. Pick another port, e.g.:
+  ./dist/chat_app server 5001
+- or find/stop the old server process.
+
+6) Run CLIENTS (same LAN; replace SERVER_IP)
+./dist/chat_app client SERVER_IP 5000 Alice
+./dist/chat_app client SERVER_IP 5000 Bob
+
+7) Stop
+- Client: type /quit
+- Server: type /quit (stops server)
+
+Optional: clean rebuild object files + binary (if rm works on your machine)
+make clean
+make -B
+
+To also delete packaged output (`dist/`):
+make distclean
+
+Note: `./build.sh` recreates `dist/`.
+
+Notes
+- The AI model weights may download on first run (Hugging Face).
+- CHAT_AI_MODEL can override the default model id (same as before), e.g.:
+  export CHAT_AI_MODEL="Qwen/Qwen3-0.6B"
